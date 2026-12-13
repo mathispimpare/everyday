@@ -170,12 +170,14 @@ try {
       }
     }, portrait.toString('base64'));
     await page.locator('#assistant').check();
+    await page.locator('#predictedCrop').uncheck();
     await page.locator('#autoDelay').fill('2');
     await page.locator('#autoDelay').blur();
     await page.locator('#autoCapture').check();
     const writes = await page.evaluate(() => window.mockClipboardWrites ?? 0);
     await page.locator('#start').click();
     await waitText('#cropFeedback', 'Recadrage calculé dans l’image.');
+    assert.ok(await page.locator('#cropOutline').isHidden());
     await waitText('#captureFeedback', 'Reste immobile');
     await waitText('#status', 'Capture prête');
     assert.equal(await page.evaluate(() => window.mockClipboardWrites ?? 0), writes);

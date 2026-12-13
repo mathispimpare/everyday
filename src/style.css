@@ -5,8 +5,8 @@
 #camera.mirrored{transform:scaleX(-1)}
 #guide{fill:none;stroke:#8de7bf;stroke-width:1.5;stroke-dasharray:4 3}
 #eyeLine{stroke-dasharray:none}
-#predictedCrop{fill:none;stroke:#f8a59c;stroke-width:2}
-#predictedCrop.valid{stroke:#8de7bf}
+#cropOutline{fill:none;stroke:#f8a59c;stroke-width:2}
+#cropOutline.valid{stroke:#8de7bf}
 #liveEyes{fill:#8de7bf;stroke:#101319;stroke-width:1}
 #referenceOverlay{opacity:.28}
 textarea,input[type=date],input[type=number]{font:inherit;background:#222b35;color:#eef2f5;border:1px solid #46505c;border-radius:8px;padding:8px}

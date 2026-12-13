@@ -32,7 +32,7 @@ export function connectLiveCapture({ $, settings, onAuto, canAuto }) {
     attrs($('headOutline'), { cx: x, cy: guide.y + guide.height / 2, rx: guide.width / 2, ry: guide.height / 2 });
     attrs($('eyeLine'), { x1: x - guide.width * .28, x2: x + guide.width * .28, y1: y, y2: y });
 
-    const crop = $('predictedCrop');
+    const crop = $('cropOutline');
     crop.toggleAttribute('hidden', !model.assistant || !model.predictedCrop || !latest?.crop);
     if (!crop.hasAttribute('hidden')) {
       const points = latest.crop.map(point => displayPoint(point, content, video.videoWidth, video.videoHeight, model.mirror));
