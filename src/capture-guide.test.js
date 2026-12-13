@@ -31,6 +31,18 @@ test('live outline uses the actual inverse crop and flags missing margins separa
   assert.equal(analyzeEyes([], 1000, 1000, defaults).valid, undefined);
 });
 
+test('mirrored capture predicts the crop in saved-image coordinates with an off-center target', () => {
+  const eyes = [{ x: 340, y: 410 }, { x: 460, y: 430 }];
+  const settings = { ...defaults, x: 60 };
+  const raw = analyzeEyes(eyes, 1000, 800, settings);
+  const mirrored = analyzeEyes(eyes, 1000, 800, { ...settings, mirror: true });
+  assert.equal(mirrored.center.x, .6);
+  assert.equal(mirrored.roll, -raw.roll);
+  const fromSavedPixels = analyzeEyes([{ x: 540, y: 430 }, { x: 660, y: 410 }], 1000, 800, settings);
+  assert.deepEqual(mirrored.crop, fromSavedPixels.crop);
+  assert.equal(mirrored.valid, fromSavedPixels.valid);
+});
+
 test('stable capture requires continuous alignment without drift or a long gap', () => {
   const eye = (x, y = 420) => analyzeEyes([{ x: x - 60, y }, { x: x + 60, y }], 1000, 1000, defaults);
   const first = stableSince(undefined, eye(500), 20);

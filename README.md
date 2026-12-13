@@ -1,4 +1,4 @@
-# Everyday v0.2
+# Everyday v0.2.1
 
 Une PWA iOS pour un selfie quotidien et un timelapse sur dix ans (environ 3 653 photos). Les originaux vivent dans un dossier iCloud Drive ordinaire. L’application utilise le stockage local du navigateur, traite les images sur l’appareil et fournit des fichiers au partage système à ta demande. Elle n’a ni serveur applicatif, ni analytics, ni service de traitement d’images.
 
@@ -24,12 +24,12 @@ Sur GitHub, configure **Settings → Pages → Source → GitHub Actions**. Les 
 
 ## Capture et archivage
 
-Le guide réglable se dimensionne d’après la zone vidéo réellement affichée, y compris quand des bandes entourent le flux. Le miroir d’aperçu est facultatif et ne change pas le JPEG. L’assistant en direct utilise MediaPipe localement, à environ cinq analyses par seconde, puis libère son détecteur quand la caméra s’arrête. Il distingue les limites du futur carré de la taille apparente et de la pose estimée. Le recadrage prévu reste un aperçu. La capture automatique après stabilité est désactivée par défaut et s’arrête au brouillon local. Elle n’écrit jamais dans le presse-papiers et n’ouvre pas Raccourcis.
+Le guide réglable se dimensionne d’après la zone vidéo réellement affichée, y compris quand des bandes entourent le flux. Le réglage **Aperçu et capture en miroir** applique le même miroir gauche-droite à l’aperçu et au JPEG de la caméra intégrée. L’assistant en direct utilise MediaPipe localement, à environ cinq analyses par seconde, puis libère son détecteur quand la caméra s’arrête. Il distingue les limites du futur carré de la taille apparente et de la pose estimée. Le recadrage prévu reste un aperçu. La capture automatique après stabilité est désactivée par défaut et s’arrête au brouillon local. Elle n’écrit jamais dans le presse-papiers et n’ouvre pas Raccourcis.
 
 Pour utiliser le **pont natif**, construis **Everyday - Bridge** avec le [guide iPhone, action par action](docs/SHORTCUTS-BRIDGE.md). Depuis **Test du pont Raccourcis**, valide `ping` avant de sélectionner le mode d’archivage **Pont Raccourcis**. **Capturer et archiver** prépare le JPEG et son empreinte. Appuie ensuite sur **Copier et ouvrir Raccourcis** pour autoriser la copie. Si nécessaire, touche le second lien **Ouvrir Raccourcis**. Après le retour, lis ou importe le reçu puis vérifie la photo dans **Fichiers**, avant de valider. La limite du pont est de 8 Mio. Le presse-papiers iOS peut être accessible à d’autres apps ou à tes autres appareils. **Partager pour archiver** et **Télécharger l’original** restent disponibles.
 
 
-- **Caméra intégrée.** L’app demande le flux frontal avec une taille idéale de 1920 × 1440. Le JPEG reprend toute l’image et les dimensions du flux réellement négocié (`videoWidth × videoHeight`). L’aperçu et le JPEG utilisent la même orientation du flux, sans effet miroir ajouté par l’application. Le JPEG généré ne reprend aucun EXIF de l’appareil. Le navigateur peut livrer une résolution ou une orientation différente en fonction de la caméra et de la rotation.
+- **Caméra intégrée.** L’app demande le flux frontal avec une taille idéale de 1920 × 1440. Le JPEG reprend toute l’image et les dimensions du flux réellement négocié (`videoWidth × videoHeight`). L’aperçu et le JPEG utilisent la même orientation. Le réglage de miroir s’applique aux deux. Le JPEG généré ne reprend aucun EXIF de l’appareil. Le navigateur peut livrer une résolution ou une orientation différente en fonction de la caméra et de la rotation.
 - **Photo haute résolution (caméra iOS).** Le sélecteur système peut fournir une photo fixe de meilleure qualité. L’app change seulement le nom du fichier reçu et conserve ses octets, y compris l’EXIF présent. iOS peut décider du format, du miroir, de la résolution et des métadonnées avant de fournir le fichier.
 - **Noms.** Les nouvelles captures utilisent `YYYY-MM-DD_HHMMSS_UUID.ext` avec la date locale au moment de la capture intégrée ou du retour du sélecteur. Une nouvelle prise le même jour reçoit un autre nom, et les tentatives d’archivage d’une même capture gardent le même nom. Les anciens noms `YYYY-MM-DD.ext` restent compatibles.
 

@@ -35,7 +35,7 @@ export function connectLiveCapture({ $, settings, onAuto, canAuto }) {
     const crop = $('cropOutline');
     crop.toggleAttribute('hidden', !model.assistant || !model.predictedCrop || !latest?.crop);
     if (!crop.hasAttribute('hidden')) {
-      const points = latest.crop.map(point => displayPoint(point, content, video.videoWidth, video.videoHeight, model.mirror));
+      const points = latest.crop.map(point => displayPoint(point, content, video.videoWidth, video.videoHeight));
       crop.setAttribute('points', points.map(({ x, y }) => `${x},${y}`).join(' '));
       crop.classList.toggle('valid', latest.valid);
     }

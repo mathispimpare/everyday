@@ -202,7 +202,7 @@ async function capture(prepareArchive) {
   captureBusy = true;
   syncUI();
   try {
-    const blob = await captureFrame($('camera'));
+    const blob = await captureFrame($('camera'), preferences.get().mirror);
     await keepCapture(new File([blob], captureName('.jpg', time), { type: blob.type, lastModified: +time }));
     if (prepareArchive && pendingStored) {
       bridgePanel();

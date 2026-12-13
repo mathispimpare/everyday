@@ -1,5 +1,9 @@
 # Journal des versions
 
+## 0.2.1 — Orientation de la capture
+
+- Le JPEG de la caméra intégrée reprend le miroir gauche-droite de l’aperçu lorsqu’il est activé. Le cadre de recadrage prévu tient compte de cette orientation.
+
 ## 0.2.0 — Pont Raccourcis et capture
 
 - Pont JSON v1 pour tester la connexion, archiver une photo octet pour octet, sauvegarder et restaurer les réglages et lire l’inventaire iCloud Drive. Les reçus restent locaux et l’archivage garde sa validation manuelle dans Fichiers.

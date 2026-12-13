@@ -16,13 +16,15 @@ export function jpeg(canvas) {
   ));
 }
 
-export async function captureFrame(video) {
+export async function captureFrame(video, mirror = false) {
   if (video.readyState < 2 || !video.videoWidth || !video.videoHeight) {
     throw new Error('Attends que la caméra soit prête.');
   }
   const canvas = makeCanvas(video.videoWidth, video.videoHeight);
   try {
-    canvas.getContext('2d').drawImage(video, 0, 0);
+    const context = canvas.getContext('2d');
+    if (mirror) context.setTransform(-1, 0, 0, 1, canvas.width, 0);
+    context.drawImage(video, 0, 0);
     return await jpeg(canvas);
   } finally {
     canvas.width = canvas.height = 0;

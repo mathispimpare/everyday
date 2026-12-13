@@ -46,7 +46,9 @@ export function estimatePose(matrix) {
 
 export function analyzeEyes(eyes, width, height, preferences, pose) {
   if (eyes.length !== 2) return { feedback: eyes.length ? 'Un seul visage dans le cadre.' : 'Place ton visage face à la caméra.' };
-  const [a, b] = eyes;
+  const [a, b] = preferences.mirror
+    ? [{ x: width - eyes[1].x, y: eyes[1].y }, { x: width - eyes[0].x, y: eyes[0].y }]
+    : eyes;
   let matrix;
   try {
     const settings = alignmentSettings(preferences);
@@ -66,7 +68,7 @@ export function analyzeEyes(eyes, width, height, preferences, pose) {
   else if (Math.abs(pose?.pitch ?? 0) > 22) feedback = 'Oriente le visage vers l’objectif, menton à l’horizontale.';
   else if (size > .17) feedback = 'Recule un peu pour laisser de la marge.';
   else if (size < .06) feedback = 'Rapproche-toi légèrement.';
-  else if (Math.abs((preferences.mirror ? 1 - center.x : center.x) - preferences.guideX / 100) > .17
+  else if (Math.abs(center.x - preferences.guideX / 100) > .17
     || Math.abs(center.y - preferences.guideY / 100) > .21) feedback = 'Replace ton visage dans le guide.';
   else if (!valid) feedback = 'Le futur recadrage dépasse l’image. Recentre ton visage ou recule.';
   return { valid, crop, roll, pose, center, size, stableCandidate: valid && !feedback,

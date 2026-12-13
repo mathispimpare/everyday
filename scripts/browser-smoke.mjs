@@ -41,10 +41,10 @@ await context.addInitScript(() => {
         ctx.drawImage(sample, 0, 0);
         return;
       }
-      ctx.fillStyle = 'red';
-      ctx.fillRect(0, 0, 320, 480);
-      ctx.fillStyle = 'green';
-      ctx.fillRect(320, 0, 320, 480);
+      for (const [color, x, y] of [['red', 0, 0], ['lime', 320, 0], ['blue', 0, 240], ['yellow', 320, 240]]) {
+        ctx.fillStyle = color;
+        ctx.fillRect(x, y, 320, 240);
+      }
     };
     paint();
     const timer = setInterval(paint, 30);
@@ -89,6 +89,27 @@ try {
   await page.locator('#start').click();
   await page.locator('#take:enabled').click();
   await waitText('#status', 'Capture prête');
+  const quadrants = () => page.locator('#shot').evaluate(async image => {
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = image.naturalWidth;
+    canvas.height = image.naturalHeight;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(image, 0, 0);
+    return [[160, 120], [480, 120], [160, 360], [480, 360]].map(([x, y]) =>
+      [...ctx.getImageData(x, y, 1, 1).data].slice(0, 3).map(channel => Number(channel > 128)).join(''));
+  });
+  assert.deepEqual(await quadrants(), ['100', '010', '001', '110']);
+  page.once('dialog', dialog => dialog.accept());
+  await page.locator('#discard').click();
+  await waitText('#status', 'Copie en attente abandonnée');
+  await page.locator('details').filter({ hasText: 'Guide et assistant' }).locator('summary').click();
+  await page.locator('#mirror').check();
+  await page.locator('#start').click();
+  assert.equal(await page.locator('#camera').evaluate(video => getComputedStyle(video).transform), 'matrix(-1, 0, 0, 1, 0, 0)');
+  await page.locator('#take:enabled').click();
+  await waitText('#status', 'Capture prête');
+  assert.deepEqual(await quadrants(), ['010', '100', '110', '001']);
   await page.locator('#bridgeArchive').click();
   await waitText('#bridgeStatus', 'Requête prête');
   await page.locator('#bridgeCopy').click();
@@ -136,6 +157,8 @@ try {
   await page.reload();
   await page.locator('details').filter({ hasText: 'Guide et assistant' }).locator('summary').click();
   assert.equal(await page.locator('#guideVisible').isChecked(), false);
+  assert.equal(await page.locator('#mirror').isChecked(), true);
+  await page.locator('#mirror').uncheck();
   assert.equal(await page.locator('#fps').inputValue(), '15');
 
   if (process.env.EVERYDAY_TEST_PORTRAIT) {
@@ -185,7 +208,7 @@ try {
     console.log('Chromium: live MediaPipe and stable-frame automatic capture passed without clipboard access.');
   }
   assert.deepEqual(pageErrors, []);
-  console.log('Chromium: camera cleanup, bridge copy/receipt, separate storage, exact bytes, settings and offline reload passed.');
+  console.log('Chromium: camera cleanup, mirror parity, bridge copy/receipt, separate storage, exact bytes, settings and offline reload passed.');
 } finally {
   await browser.close();
   server.close();
