@@ -1,0 +1,35 @@
+node_modules/
+dist/
+public/wasm/
+public/models/
+
+# Local settings and credentials
+/.agents/
+/.aws/
+/.codex/
+.env
+.env.*
+.npmrc
+*.pem
+*.key
+*.p12
+*.pfx
+*.log
+
+# Personal captures, local fixtures, and exported media
+/photos/
+/videos/
+/exports/
+/test-results/
+/playwright-report/
+*.[jJ][pP][gG]
+*.[jJ][pP][eE][gG]
+*.[hH][eE][iI][cCfF]
+*.[pP][nN][gG]
+*.[wW][eE][bB][pP]
+*.[mM][pP]4
+*.[mM][oO][vV]
+*.[mM]4[vV]
+*.[wW][eE][bB][mM]
+!/public/icon-192.png
+!/public/icon-512.png
