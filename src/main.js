@@ -3,6 +3,11 @@ import { captureName, localDate, mergeImports, originalFile } from './photos.js'
 import { loadPending, removePending, savePending } from './pending.js';
 import { captureFrame, jpeg, makeCanvas, render } from './imaging.js';
 import { installOffline } from './offline.js';
+import { connectBridge } from './bridge-ui.js';
+import { connectCalendar } from './calendar-ui.js';
+import { connectLiveCapture } from './live-capture.js';
+import { connectPreferences } from './preferences-ui.js';
+import { alignmentSettings } from './settings.js';
 
 const $ = id => document.getElementById(id);
 const message = (text, id = 'status') => { $(id).textContent = text; };
@@ -20,13 +25,79 @@ let cameraRequest = 0;
 let openingCamera = false;
 let previewVersion = 0;
 
+const storage = {
+  getItem: key => localStorage.getItem(key),
+  setItem: (key, value) => localStorage.setItem(key, value),
+};
+const preferences = connectPreferences({ $, storage, share, onChange: settingsChanged });
+const calendar = connectCalendar({ $, storage, settings: preferences.get });
+const bridge = connectBridge({
+  $, storage, getCapture: () => ({ file: pending, stored: pendingStored }),
+  getSettings: preferences.get, acceptResult: bridgeResult, onChange: syncUI,
+});
+const live = connectLiveCapture({
+  $, settings: preferences.get, onAuto: () => capture(false),
+  canAuto: () => !!stream && !captureBusy && !pending && !buildController && !restoring && !sharing,
+});
+
+function bridgeResult(result) {
+  switch (result.command) {
+    case 'archivePhoto':
+      return pending?.name === result.expected.filename
+        ? 'Reçu cohérent avec la requête. Ouvre cet original dans Fichiers puis touche Fichier vérifié.'
+        : 'Reçu cohérent pour une autre capture. Vérifie son fichier dans iCloud Drive.';
+    case 'ping':
+      return 'Connexion testée. Tu peux essayer le pont avec une photo d’essai.';
+    case 'saveSettings':
+      return 'Sauvegarde signalée dans iCloud Drive/Everyday/settings.json.';
+    case 'loadSettings':
+      preferences.offer(result.settings);
+      return 'Sauvegarde lue. Confirme la restauration dans Réglages.';
+    case 'checkToday':
+      message(result.files.length ? `Photo trouvée pour le ${result.date}.` : `Aucune photo trouvée pour le ${result.date}.`, 'statsToday');
+      return 'Vérification reçue.';
+    case 'listPhotos':
+    case 'getStatistics':
+      calendar.receive(result.files);
+      return `Inventaire reçu · ${result.files.length} fichier(s).`;
+  }
+}
+
+function settingsChanged(current, previous, cropChanged) {
+  live.refresh(previous);
+  calendar.draw();
+  syncUI();
+  if (!cropChanged) return;
+  previewVersion++;
+  previewFile = undefined;
+  syncUI();
+  clearTimeout(previewTimer);
+  if (stream || !selected) return;
+  previewTimer = setTimeout(() => {
+    previewTimer = undefined;
+    void preview();
+  }, 180);
+}
+
+function bridgePanel() {
+  $('bridgeHeading').focus({ preventScroll: true });
+  $('bridgePanel').scrollIntoView({ block: 'start' });
+}
+
 function syncUI() {
   const locked = restoring || captureBusy || sharing || !!buildController;
   const capturing = openingCamera || !!stream;
   $('start').disabled = locked || !!pending || capturing;
   $('take').disabled = locked || !!pending || !stream || $('camera').readyState < 2;
+  $('takeArchive').hidden = preferences.get().archiveMode !== 'bridge' || !bridge.verified || !bridge.canWrite();
+  $('takeArchive').disabled = $('take').disabled;
+  $('bridgeArchive').disabled = locked || !pendingStored || !bridge.canWrite();
+  const prefersBridge = preferences.get().archiveMode === 'bridge' && bridge.verified;
+  $('bridgeArchive').classList.toggle('secondary', !prefersBridge);
+  $('archive').classList.toggle('secondary', prefersBridge);
   $('stop').disabled = !capturing;
   $('native').disabled = locked || !!pending || openingCamera;
+  $('start').classList.toggle('secondary', preferences.get().captureMode === 'native');
   for (const id of ['archive', 'recover', 'confirm', 'discard', 'usePending']) $(id).disabled = locked || !pending;
   $('align').disabled = locked || previewBusy || !selected;
   $('saveCrop').disabled = locked || !previewFile;
@@ -46,7 +117,7 @@ function stopCamera() {
   stream = undefined;
   $('camera').srcObject = null;
   $('camera').hidden = true;
-  $('guide').hidden = true;
+  live.stop();
   $('placeholder').hidden = !!pending;
   syncUI();
 }
@@ -66,6 +137,7 @@ function showPending() {
 async function keepCapture(file) {
   pending = file;
   pendingStored = false;
+  bridge.invalidatePhoto();
   stopCamera();
   showPending();
   try {
@@ -103,9 +175,11 @@ $('start').onclick = async () => {
     camera.srcObject = feed;
     camera.hidden = false;
     $('placeholder').hidden = true;
-    $('guide').hidden = false;
     await camera.play();
-    if (request === cameraRequest) message('Regarde l’objectif, garde de la marge.');
+    if (request === cameraRequest) {
+      live.start();
+      message('Regarde l’objectif, garde de la marge.');
+    }
   } catch (error) {
     if (request === cameraRequest) {
       stopCamera();
@@ -120,20 +194,27 @@ $('start').onclick = async () => {
 $('camera').addEventListener('loadeddata', syncUI);
 $('camera').addEventListener('playing', syncUI);
 $('stop').onclick = stopCamera;
-$('take').onclick = async () => {
+$('take').onclick = () => capture(false);
+$('takeArchive').onclick = () => capture(true);
+async function capture(prepareArchive) {
+  if ($('take').disabled) return;
   const time = new Date();
   captureBusy = true;
   syncUI();
   try {
     const blob = await captureFrame($('camera'));
     await keepCapture(new File([blob], captureName('.jpg', time), { type: blob.type, lastModified: +time }));
+    if (prepareArchive && pendingStored) {
+      bridgePanel();
+      await bridge.prepare('archivePhoto');
+    }
   } catch (error) {
     report(error);
   } finally {
     captureBusy = false;
     syncUI();
   }
-};
+}
 
 $('native').onchange = async event => {
   const file = event.target.files[0];
@@ -189,6 +270,10 @@ async function share(file, id, archive = false) {
 }
 
 $('archive').onclick = () => share(pending, 'status', true);
+$('bridgeArchive').onclick = () => {
+  bridgePanel();
+  void bridge.prepare('archivePhoto');
+};
 $('recover').onclick = () => {
   download(pending);
   message('Téléchargement demandé. Vérifie la copie dans Fichiers avant de valider.');
@@ -206,6 +291,7 @@ async function finishCapture(verified) {
   try {
     pending = pendingStored ? await removePending(file) : await loadPending().catch(() => undefined);
     pendingStored = !!pending;
+    bridge.invalidatePhoto();
     showPending();
     if (verified) addImports([file]);
     else if (selected === file) choose(files[0]);
@@ -282,12 +368,9 @@ function choose(file) {
   syncUI();
 }
 
-function settings() {
-  return Object.fromEntries(['eye', 'x', 'y'].map(id => [id, Number($(id).value) / 100]));
-}
-
 async function preview() {
   if (!selected || buildController || previewBusy) return;
+  if (stream) stopCamera();
   const version = previewVersion;
   const file = selected;
   const canvas = makeCanvas(1080);
@@ -296,7 +379,7 @@ async function preview() {
   syncUI();
   message('Détection et recadrage…', 'cropStatus');
   try {
-    const ok = await render(file, canvas, settings());
+    const ok = await render(file, canvas, alignmentSettings(preferences.get()));
     if (version !== previewVersion) return;
     const display = $('preview');
     display.getContext('2d').drawImage(canvas, 0, 0, display.width, display.height);
@@ -316,22 +399,6 @@ async function preview() {
     syncUI();
     if (version !== previewVersion && previewTimer === undefined && file === selected) void preview();
   }
-}
-
-for (const id of ['eye', 'x', 'y']) {
-  const update = () => message(`${$(id).value} %`, id + 'Out');
-  update();
-  $(id).oninput = () => {
-    update();
-    previewVersion++;
-    previewFile = undefined;
-    syncUI();
-    clearTimeout(previewTimer);
-    previewTimer = setTimeout(() => {
-      previewTimer = undefined;
-      void preview();
-    }, 180);
-  };
 }
 
 $('align').onclick = preview;
@@ -365,13 +432,13 @@ $('build').onclick = async () => {
   $('placeholder').hidden = false;
   $('progress').value = 0;
   message('Préparation de l’encodeur…', 'buildStatus');
-  const size = Number($('res').value);
-  const fps = Number($('fps').value);
+  const snapshot = preferences.get();
+  const { res: size, fps } = snapshot;
   let result;
   try {
     const { buildVideo } = await import('./video.js');
     result = await buildVideo({
-      files: [...files], size, fps, settings: settings(),
+      files: [...files], size, fps, settings: alignmentSettings(snapshot),
       name: `everyday-${localDate()}-${size}p-${fps}fps.mp4`,
       signal: buildController.signal,
       onProgress(index, file) {
@@ -402,6 +469,7 @@ $('cancel').onclick = () => {
   syncUI();
 };
 $('saveVideo').onclick = () => share(videoResult?.file, 'buildStatus');
+window.addEventListener('pageshow', calendar.draw);
 window.addEventListener('pagehide', () => {
   stopCamera();
   buildController?.abort(new Error('Build interrompu par la fermeture de la page.'));
@@ -410,6 +478,9 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) stopCamera();
 });
 
+live.refresh(preferences.get());
+calendar.draw();
+bridge.init();
 syncUI();
 void installOffline(state => message(state, 'offline'));
 void restore();

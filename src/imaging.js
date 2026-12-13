@@ -54,8 +54,10 @@ async function decode(file) {
   }
 }
 
-function detector() {
-  detectorPromise ??= (async () => {
+let detectorInitialization = Promise.resolve();
+
+export function createDetector({ pose = false } = {}) {
+  const instance = detectorInitialization.then(async () => {
     const base = new URL(import.meta.env.BASE_URL, document.baseURI);
     const bundle = new URL('wasm/vision_bundle.js', base).href;
     const { FilesetResolver, FaceLandmarker } = await import(/* @vite-ignore */ bundle);
@@ -65,8 +67,16 @@ function detector() {
       baseOptions: { modelAssetPath: new URL('models/face_landmarker.task', base).href, delegate: 'CPU' },
       runningMode: 'IMAGE',
       numFaces: 2,
+      outputFacialTransformationMatrixes: pose,
     });
-  })().catch(error => {
+  });
+  // The classic MediaPipe WASM loader initializes a module factory on the page.
+  detectorInitialization = instance.then(() => undefined, () => undefined);
+  return instance;
+}
+
+function detector() {
+  detectorPromise ??= createDetector().catch(error => {
     detectorPromise = undefined;
     throw error;
   });

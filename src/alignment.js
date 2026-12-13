@@ -26,13 +26,17 @@ export function point(m, x, y) {
   return { x: m[0] * x + m[2] * y + m[4], y: m[1] * x + m[3] * y + m[5] };
 }
 
-export function covers(matrix, width, height, size) {
-  const [a, b, c, d, e, f] = matrix;
+export function inversePoint([a, b, c, d, e, f], x, y) {
   const determinant = a * d - b * c;
-  if (!Number.isFinite(determinant) || determinant === 0) return false;
+  return {
+    x: (d * (x - e) - c * (y - f)) / determinant,
+    y: (-b * (x - e) + a * (y - f)) / determinant,
+  };
+}
+
+export function covers(matrix, width, height, size) {
   return [[0, 0], [size, 0], [size, size], [0, size]].every(([x, y]) => {
-    const u = (d * (x - e) - c * (y - f)) / determinant;
-    const v = (-b * (x - e) + a * (y - f)) / determinant;
-    return u >= -.01 && v >= -.01 && u <= width + .01 && v <= height + .01;
+    const source = inversePoint(matrix, x, y);
+    return source.x >= -.01 && source.y >= -.01 && source.x <= width + .01 && source.y <= height + .01;
   });
 }

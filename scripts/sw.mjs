@@ -25,6 +25,7 @@ const required = [
 ];
 const notices = {
   'THIRD_PARTY_NOTICES.md': 'THIRD_PARTY_NOTICES.md',
+  'docs/SHORTCUTS-BRIDGE.md': 'docs/SHORTCUTS-BRIDGE.md',
   'licenses/mediapipe-LICENSE.txt': 'node_modules/@mediapipe/tasks-vision/LICENSE',
   'licenses/mediapipe-NOTICE.txt': 'node_modules/@mediapipe/tasks-vision/NOTICE',
   'licenses/mediabunny-LICENSE.txt': 'node_modules/mediabunny/LICENSE',
@@ -33,6 +34,7 @@ const notices = {
 await mkdir('dist/wasm', { recursive: true });
 await mkdir('dist/models', { recursive: true });
 await mkdir('dist/licenses', { recursive: true });
+await mkdir('dist/docs', { recursive: true });
 await Promise.all([
   ...required.filter(path => path !== 'index.html').map(path => cp(`public/${path}`, `dist/${path}`)),
   ...Object.entries(notices).map(([path, source]) => cp(source, `dist/${path}`)),
